@@ -1,0 +1,11 @@
+model,metric,value
+Logistic regression (Python),Accuracy,0.9256594724220624
+Logistic regression (Python),Precision,0.9443229052723693
+Logistic regression (Python),Recall,0.9735002255299955
+Logistic regression (Python),F1-Score,0.9586896168795114
+Logistic regression (Python),ROC-AUC,0.9020239833345203
+Gradient boosting (Python),Accuracy,0.8981814548361311
+Gradient boosting (Python),Precision,0.8995215311004785
+Gradient boosting (Python),Recall,0.9963915200721696
+Gradient boosting (Python),F1-Score,0.9454817826761543
+Gradient boosting (Python),ROC-AUC,0.8631274778624504

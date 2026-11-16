@@ -59,7 +59,7 @@ ggplot(by_incident, aes(x = reorder(Incident, n), y = n)) +
   geom_col(fill = "#176B87") +
   coord_flip() +
   labs(
-    title = "Logged incidents by type, Jan to Sep 2024",
+    title = "Logged incidents by type, Jan to Oct 2024",
     x = NULL,
     y = "Incidents"
   ) +

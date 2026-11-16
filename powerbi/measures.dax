@@ -1,0 +1,26 @@
+// TTC bus delay dashboard measures (DAX).
+// Table name assumed: 'TTC Incidents' (the import of
+// powerbi/data/analysis_data.csv). Paste each measure into Power BI Desktop
+// via Modeling > New measure.
+
+Incident Count =
+COUNTROWS ( 'TTC Incidents' )
+
+Incidents With Delay =
+CALCULATE ( [Incident Count], 'TTC Incidents'[delay] = 1 )
+
+Delay Share =
+DIVIDE ( [Incidents With Delay], [Incident Count] )
+
+On-Time Incidents =
+[Incident Count] - [Incidents With Delay]
+
+Distinct Routes =
+DISTINCTCOUNT ( 'TTC Incidents'[Route] )
+
+// Calculated column (Modeling > New column), not a measure:
+// Hour = VALUE ( LEFT ( 'TTC Incidents'[Time], 2 ) )
+// Day Sort = SWITCH ( 'TTC Incidents'[Day], "Monday", 1, "Tuesday", 2,
+//     "Wednesday", 3, "Thursday", 4, "Friday", 5, "Saturday", 6, "Sunday", 7 )
+// Set the Day column to "Sort by column" = Day Sort so weekday visuals run
+// Monday to Sunday.

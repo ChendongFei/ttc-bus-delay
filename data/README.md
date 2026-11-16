@@ -3,7 +3,7 @@
 Source: TTC Bus Delay Data, City of Toronto Open Data Portal
 (https://open.toronto.ca/dataset/ttc-bus-delay-data/), Open Government
 Licence for the City of Toronto. Coverage in this project: incidents dated
-1 January to 9 September 2024 (50,039 records).
+1 January to 31 October 2024 (50,039 records).
 
 ## Layout
 

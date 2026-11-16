@@ -1,6 +1,8 @@
 # TTC Bus Delay Analysis
 
-Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses 50,039 TTC bus incident records from January to September 2024 (Toronto Open Data) and models the probability that a logged incident involves a real delay, using logistic regression as the main model and gradient boosting as a predictive benchmark.
+Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses 50,039 TTC bus incident records from January to October 2024 (Toronto Open Data) and models the probability that a logged incident involves a real delay, using logistic regression as the main model and gradient boosting as a predictive benchmark.
+
+The analysis is implemented in R (the primary pipeline), with the headline metrics also written in SQL, an independent Python implementation of the full pipeline, and a Power BI dashboard package, so the same results can be checked in each tool.
 
 ## Key findings
 
@@ -24,6 +26,25 @@ Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
 
 Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`.
 
+## SQL
+
+`sql/metrics.sql` computes the headline numbers directly from the cleaned dataset: overall delay share, delay share by hour of day, incident mix by type, delay share by day of week, the highest delay routes, and delay share by direction. The queries are standard SQL (verified against SQLite) and reproduce the R pipeline's figures exactly, including the 07:00 delay share peak of 0.942 and Mechanical as the largest category at 16,642 incidents.
+
+## Python implementation
+
+`python/analysis.py` reimplements the whole pipeline in Python (pandas and scikit-learn): the same cleaning rules, the same features, a stratified 80/20 split with seed 42, and the same two models. Its logistic regression lands close to the R model; the gradient boosting run is weaker at the same headline settings, which is reported as is.
+
+| Model (Python) | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic regression | 0.9257 | 0.9443 | 0.9735 | 0.9587 | 0.9020 |
+| Gradient boosting | 0.8982 | 0.8995 | 0.9964 | 0.9455 | 0.8631 |
+
+See `python/outputs/` for the full metrics, EDA tables, and the largest logistic coefficients.
+
+## Power BI
+
+`powerbi/` holds a dashboard package: the cleaned dataset as a CSV, the DAX measures (incident count, delay share, distinct routes, and the hour and day sort columns), and a step by step guide to assembling the two page dashboard in Power BI Desktop. See [powerbi/README.md](powerbi/README.md).
+
 ## Data
 
 Source: [TTC Bus Delay Data](https://open.toronto.ca/dataset/ttc-bus-delay-data/), City of Toronto Open Data Portal, released under the Open Government Licence for the City of Toronto. The raw file is not redistributed here; `scripts/01-download_data.R` documents how it was obtained and converted. See [data/README.md](data/README.md) for the data dictionary.
@@ -40,6 +61,9 @@ The modelling target is `delay`: 1 when the incident's recorded `Min Delay` is g
 - `paper/`: full report (Quarto source and bibliography)
 - `results/`: model metrics and figures
 - `models/`: fitted model objects (created by `scripts/05-model_data.R`, not tracked)
+- `sql/metrics.sql`: the headline metrics as SQL queries
+- `python/`: independent Python implementation (`analysis.py`, `requirements.txt`, `outputs/`)
+- `powerbi/`: dashboard package (dataset CSV, DAX measures, build guide)
 
 ## Reproduce
 
@@ -55,9 +79,16 @@ Rscript scripts/04-eda.R
 Rscript scripts/05-model_data.R
 ```
 
+The Python implementation runs from the raw CSV produced by step 1:
+
+```bash
+python -m pip install -r python/requirements.txt
+python python/analysis.py
+```
+
 ## Limitations
 
-- The data cover January to September 2024 only, and reflect what TTC staff logged; underreporting or inconsistent logging across routes would bias the patterns.
+- The data cover January to October 2024 only, and reflect what TTC staff logged; underreporting or inconsistent logging across routes would bias the patterns.
 - `delay` collapses delay severity into a yes/no outcome. A one minute delay and a one hour delay count the same; the data support a severity model as a follow up.
 - Predictors are observational attributes of the incident, so coefficients describe association within logged incidents, not the causal effect of changing an operational policy.
 - The model is evaluated on a random holdout from the same period. Performance on a later period (temporal holdout) would be a stronger test.
