@@ -79,9 +79,54 @@ def classification_metrics(y_true, prob):
     }
 
 
+def delay_minutes_summary(raw_path):
+    """Where the delay minutes sit (uses Min Delay before it is dropped).
+
+    The models use a yes or no delay target, but the raw records also carry
+    the delay length. Weekday incidents in the 7, 8 and 9 o'clock hours turn
+    out to hold a disproportionate share of the total delay minutes.
+    """
+    raw = pd.read_csv(raw_path)
+    raw["Min Delay"] = pd.to_numeric(raw["Min Delay"], errors="coerce").fillna(0)
+    raw["hour"] = raw["Time"].astype(str).str.slice(0, 2).astype(int)
+    total = raw["Min Delay"].sum()
+    weekday = raw["Day"].isin(
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    )
+    window = raw[weekday & raw["hour"].isin([7, 8, 9])]
+    window_minutes = window["Min Delay"].sum()
+    summary = pd.DataFrame(
+        [
+            {
+                "total_delay_minutes": total,
+                "window": "Weekdays, hours 7, 8 and 9",
+                "window_delay_minutes": window_minutes,
+                "window_share_of_total": window_minutes / total,
+                "window_incidents": len(window),
+            }
+        ]
+    )
+    top_routes = (
+        window.groupby("Route")["Min Delay"]
+        .sum()
+        .sort_values(ascending=False)
+        .head(10)
+        .rename("delay_minutes")
+        .reset_index()
+    )
+    top_routes["share_of_window"] = top_routes["delay_minutes"] / window_minutes
+    return summary, top_routes
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    d = add_features(load_and_clean(ROOT / "data" / "raw" / "ttc-bus-delay-data-2024.csv"))
+    raw_path = ROOT / "data" / "raw" / "ttc-bus-delay-data-2024.csv"
+    summary, top_routes = delay_minutes_summary(raw_path)
+    summary.to_csv(OUT / "delay_minutes_summary.csv", index=False)
+    top_routes.to_csv(OUT / "delay_minutes_top_routes.csv", index=False)
+    print(summary.to_string(index=False))
+
+    d = add_features(load_and_clean(raw_path))
     print(f"Rows: {len(d)}  Delay share: {d['delay'].mean():.4f}")
 
     hourly, by_incident = eda_tables(d)

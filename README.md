@@ -7,6 +7,7 @@ The analysis is implemented in R (the primary pipeline), with the headline metri
 ## Key findings
 
 - **Morning peak vulnerability.** The share of incidents involving a delay climbs steeply after 5 AM and peaks between 6 and 9 AM (about 92 to 94 percent of logged incidents in those hours involve a delay), consistent with higher demand and tighter headways during the morning rush.
+- **Delay minutes concentrate in the same window.** Weekday incidents in the 7, 8 and 9 o'clock hours account for 15.6% of all delay minutes in the data (165,606 of 1,064,488 minutes), led by routes 935, 35 and 41. See query 7 in `sql/metrics.sql` and `python/outputs/delay_minutes_summary.csv`.
 - **Incident type matters most.** Mechanical issues are the single largest category (16,642 incidents, a third of the total), followed by operator related operations incidents and security incidents. Incident type, route, and direction all carry significant signal about delay risk.
 - **The logistic model performs well.** On a held out test set it reaches 92.06% accuracy (precision 94.22%, recall 97.08%, F1 95.63%, ROC-AUC 0.8888). Gradient boosting scores a slightly higher AUC (0.8913) but is harder to interpret, so the logistic model is the primary result: its coefficients say which factors raise or lower delay risk, not just that risk is high.
 - **Read the accuracy with the base rate.** 88.6% of logged incidents involve a delay, so a trivial model that always predicts "delay" already scores 88.6% accuracy. The model's value is in ranking and explaining risk (AUC, per factor coefficients), not in the headline accuracy alone.
@@ -32,7 +33,7 @@ Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`
 
 ## SQL
 
-`sql/metrics.sql` computes the headline numbers directly from the cleaned dataset: overall delay share, delay share by hour of day, incident mix by type, delay share by day of week, the highest delay routes, and delay share by direction. The queries are standard SQL (verified against SQLite) and reproduce the R pipeline's figures exactly, including the 07:00 delay share peak of 0.942 and Mechanical as the largest category at 16,642 incidents.
+`sql/metrics.sql` computes the headline numbers directly from the cleaned dataset: overall delay share, delay share by hour of day, incident mix by type, delay share by day of week, the highest delay routes, and delay share by direction. The queries are standard SQL (verified against SQLite) and reproduce the R pipeline's figures exactly, including the 07:00 delay share peak of 0.942 and Mechanical as the largest category at 16,642 incidents. A final pair of queries works on the raw records to total the delay minutes themselves, which is where the 15.6% morning peak figure comes from.
 
 ## Python implementation
 
