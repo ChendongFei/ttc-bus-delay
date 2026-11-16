@@ -35,6 +35,7 @@ data <- data %>%
   )
 
 #### Save data ####
+dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
 write.csv(data, "data/processed/analysis_data.csv", row.names = FALSE)
 write_parquet(data, "data/processed/analysis_data.parquet")
 

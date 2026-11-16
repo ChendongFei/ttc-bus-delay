@@ -20,5 +20,6 @@ raw_data <- read_excel("data/raw/ttc-bus-delay-data-2024.xlsx",
                        sheet = 1, guess_max = 10000)
 
 #### Save data ####
+dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
 write.csv(raw_data, "data/raw/ttc-bus-delay-data-2024.csv", row.names = FALSE)
 write_parquet(raw_data, "data/raw/ttc-bus-delay-data-2024.parquet")
