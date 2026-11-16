@@ -1,0 +1,67 @@
+# TTC Bus Delay Analysis
+
+Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses 50,039 TTC bus incident records from January to September 2024 (Toronto Open Data) and models the probability that a logged incident involves a real delay, using logistic regression as the main model and gradient boosting as a predictive benchmark.
+
+## Key findings
+
+- **Morning peak vulnerability.** The share of incidents involving a delay climbs steeply after 5 AM and peaks between 6 and 9 AM (about 92 to 94 percent of logged incidents in those hours involve a delay), consistent with higher demand and tighter headways during the morning rush.
+- **Incident type matters most.** Mechanical issues are the single largest category (16,642 incidents, a third of the total), followed by operator related operations incidents and security incidents. Incident type, route, and direction all carry significant signal about delay risk.
+- **The logistic model performs well.** On a held out test set it reaches 92.06% accuracy (precision 94.22%, recall 97.08%, F1 95.63%, ROC-AUC 0.8888). Gradient boosting scores a slightly higher AUC (0.8913) but is harder to interpret, so the logistic model is the primary result: its coefficients say which factors raise or lower delay risk, not just that risk is high.
+- **Read the accuracy with the base rate.** 88.6% of logged incidents involve a delay, so a trivial model that always predicts "delay" already scores 88.6% accuracy. The model's value is in ranking and explaining risk (AUC, per factor coefficients), not in the headline accuracy alone.
+
+Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
+
+## Results
+
+| Model | Metric | Value |
+|---|---|---|
+| Logistic regression | Accuracy | 0.9206 |
+| Logistic regression | Precision | 0.9422 |
+| Logistic regression | Recall | 0.9708 |
+| Logistic regression | F1-Score | 0.9563 |
+| Logistic regression | ROC-AUC | 0.8888 |
+| Gradient boosting | ROC-AUC | 0.8913 |
+
+Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`.
+
+## Data
+
+Source: [TTC Bus Delay Data](https://open.toronto.ca/dataset/ttc-bus-delay-data/), City of Toronto Open Data Portal, released under the Open Government Licence for the City of Toronto. The raw file is not redistributed here; `scripts/01-download_data.R` documents how it was obtained and converted. See [data/README.md](data/README.md) for the data dictionary.
+
+The modelling target is `delay`: 1 when the incident's recorded `Min Delay` is greater than zero, 0 otherwise. Incidents are logged even when no delay resulted, which is what makes the classification meaningful.
+
+## Repository structure
+
+- `scripts/01-download_data.R`: converts the portal's Excel release to CSV and Parquet
+- `scripts/02-clean_data.R`: builds the analysis dataset and the `delay` target
+- `scripts/03-validate_data.R`: sanity tests for the analysis dataset (testthat)
+- `scripts/04-eda.R`: delay patterns by hour, day of week, and incident type; figures to `results/`
+- `scripts/05-model_data.R`: preprocessing, train/test split, logistic regression and gradient boosting, metrics and ROC figure
+- `paper/`: full report (Quarto source and bibliography)
+- `results/`: model metrics and figures
+- `models/`: fitted model objects (created by `scripts/05-model_data.R`, not tracked)
+
+## Reproduce
+
+Requires R with the tidyverse, arrow, caret, pROC, gbm, broom, testthat, and opendatatoronto packages.
+
+```bash
+# 1. Download the 2024 workbook from the Toronto Open Data link above and
+#    save it as data/raw/ttc-bus-delay-data-2024.xlsx
+Rscript scripts/01-download_data.R
+Rscript scripts/02-clean_data.R
+Rscript scripts/03-validate_data.R
+Rscript scripts/04-eda.R
+Rscript scripts/05-model_data.R
+```
+
+## Limitations
+
+- The data cover January to September 2024 only, and reflect what TTC staff logged; underreporting or inconsistent logging across routes would bias the patterns.
+- `delay` collapses delay severity into a yes/no outcome. A one minute delay and a one hour delay count the same; the data support a severity model as a follow up.
+- Predictors are observational attributes of the incident, so coefficients describe association within logged incidents, not the causal effect of changing an operational policy.
+- The model is evaluated on a random holdout from the same period. Performance on a later period (temporal holdout) would be a stronger test.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Data remains under the City of Toronto's Open Government Licence.
