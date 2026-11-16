@@ -22,6 +22,10 @@ Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
 | Logistic regression | Recall | 0.9708 |
 | Logistic regression | F1-Score | 0.9563 |
 | Logistic regression | ROC-AUC | 0.8888 |
+| Gradient boosting | Accuracy | 0.9112 |
+| Gradient boosting | Precision | 0.9132 |
+| Gradient boosting | Recall | 0.9942 |
+| Gradient boosting | F1-Score | 0.9520 |
 | Gradient boosting | ROC-AUC | 0.8913 |
 
 Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`.
