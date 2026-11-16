@@ -77,14 +77,21 @@ gbm_prob <- predict(gbm_model, newdata = test_data, n.trees = 100, type = "respo
 gbm_roc <- roc(test_data$delay, gbm_prob, quiet = TRUE)
 gbm_auc <- as.numeric(auc(gbm_roc))
 
+gbm_class <- ifelse(gbm_prob >= 0.5, 1, 0)
+gbm_confusion <- table(Predicted = gbm_class, Actual = test_data$delay)
+gbm_accuracy  <- sum(diag(gbm_confusion)) / sum(gbm_confusion)
+gbm_precision <- gbm_confusion[2, 2] / sum(gbm_confusion[2, ])
+gbm_recall    <- gbm_confusion[2, 2] / sum(gbm_confusion[, 2])
+gbm_f1        <- 2 * (gbm_precision * gbm_recall) / (gbm_precision + gbm_recall)
+
 #### Save metrics, ROC figure, and models ####
 dir.create("results", showWarnings = FALSE)
 dir.create("models", showWarnings = FALSE)
 metrics <- tibble(
-  model = c("Logistic regression", "Logistic regression", "Logistic regression",
-            "Logistic regression", "Logistic regression", "Gradient boosting"),
-  metric = c("Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC", "ROC-AUC"),
-  value = c(accuracy, precision, recall, f1_score, logit_auc, gbm_auc)
+  model = c(rep("Logistic regression", 5), rep("Gradient boosting", 5)),
+  metric = rep(c("Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"), 2),
+  value = round(c(accuracy, precision, recall, f1_score, logit_auc,
+                  gbm_accuracy, gbm_precision, gbm_recall, gbm_f1, gbm_auc), 4)
 )
 write_csv(metrics, "results/model_metrics.csv")
 

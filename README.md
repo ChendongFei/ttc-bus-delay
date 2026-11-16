@@ -9,7 +9,7 @@ The analysis is implemented in R (the primary pipeline), with the headline metri
 - **Morning peak vulnerability.** The share of incidents involving a delay climbs steeply after 5 AM and peaks between 6 and 9 AM (about 92 to 94 percent of logged incidents in those hours involve a delay), consistent with higher demand and tighter headways during the morning rush.
 - **Delay minutes concentrate in the same window.** Weekday incidents in the 7, 8 and 9 o'clock hours account for 15.6% of all delay minutes in the data (165,606 of 1,064,488 minutes), led by routes 935, 35 and 41. See query 7 in `sql/metrics.sql` and `python/outputs/delay_minutes_summary.csv`.
 - **Incident type matters most.** Mechanical issues are the single largest category (16,642 incidents, a third of the total), followed by operator related operations incidents and security incidents. Incident type, route, and direction all carry significant signal about delay risk.
-- **The logistic model performs well.** On a held out test set it reaches 92.06% accuracy (precision 94.22%, recall 97.08%, F1 95.63%, ROC-AUC 0.8888). Gradient boosting scores a slightly higher AUC (0.8913) but is harder to interpret, so the logistic model is the primary result: its coefficients say which factors raise or lower delay risk, not just that risk is high.
+- **The logistic model performs well.** On a held out test set it reaches 92.07% accuracy (precision 94.23%, recall 97.08%, F1 95.63%, ROC-AUC 0.8888). Gradient boosting scores a slightly higher AUC (0.8914) but is harder to interpret, so the logistic model is the primary result: its coefficients say which factors raise or lower delay risk, not just that risk is high.
 - **Read the accuracy with the base rate.** 88.6% of logged incidents involve a delay, so a trivial model that always predicts "delay" already scores 88.6% accuracy. The model's value is in ranking and explaining risk (AUC, per factor coefficients), not in the headline accuracy alone.
 
 Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
@@ -18,8 +18,8 @@ Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
 
 | Model | Metric | Value |
 |---|---|---|
-| Logistic regression | Accuracy | 0.9206 |
-| Logistic regression | Precision | 0.9422 |
+| Logistic regression | Accuracy | 0.9207 |
+| Logistic regression | Precision | 0.9423 |
 | Logistic regression | Recall | 0.9708 |
 | Logistic regression | F1-Score | 0.9563 |
 | Logistic regression | ROC-AUC | 0.8888 |
@@ -27,7 +27,7 @@ Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
 | Gradient boosting | Precision | 0.9132 |
 | Gradient boosting | Recall | 0.9942 |
 | Gradient boosting | F1-Score | 0.9520 |
-| Gradient boosting | ROC-AUC | 0.8913 |
+| Gradient boosting | ROC-AUC | 0.8914 |
 
 Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`.
 
