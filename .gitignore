@@ -11,3 +11,7 @@ models/*.rds
 .RData
 .Ruserdata
 Rplots.pdf
+
+# Power BI Desktop local files (machine-specific settings and data cache)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

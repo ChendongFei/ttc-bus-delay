@@ -1,7 +1,6 @@
-// TTC bus delay dashboard measures (DAX).
-// Table name assumed: 'TTC Incidents' (the import of
-// powerbi/data/analysis_data.csv). Paste each measure into Power BI Desktop
-// via Modeling > New measure.
+// TTC bus delay dashboard measures (DAX), as used in ttc-bus-delay.pbix.
+// Table name: 'TTC Incidents' (the import of powerbi/data/analysis_data.csv,
+// with "NA" in Route and Direction replaced by "Missing" in Power Query).
 
 Incident Count =
 COUNTROWS ( 'TTC Incidents' )
@@ -15,12 +14,28 @@ DIVIDE ( [Incidents With Delay], [Incident Count] )
 On-Time Incidents =
 [Incident Count] - [Incidents With Delay]
 
+// 500 incidents have no route recorded; they are not counted as a route.
 Distinct Routes =
-DISTINCTCOUNT ( 'TTC Incidents'[Route] )
+CALCULATE (
+    DISTINCTCOUNT ( 'TTC Incidents'[Route] ),
+    'TTC Incidents'[Route] <> "Missing"
+)
 
-// Calculated column (Modeling > New column), not a measure:
-// Hour = VALUE ( LEFT ( 'TTC Incidents'[Time], 2 ) )
-// Day Sort = SWITCH ( 'TTC Incidents'[Day], "Monday", 1, "Tuesday", 2,
-//     "Wednesday", 3, "Thursday", 4, "Friday", 5, "Saturday", 6, "Sunday", 7 )
-// Set the Day column to "Sort by column" = Day Sort so weekday visuals run
-// Monday to Sunday.
+// Blank for routes with fewer than 200 incidents (and for the missing route),
+// so the route chart only shows routes with enough incidents to compare.
+Delay Share (routes with 200+ incidents) =
+IF (
+    [Incident Count] >= 200
+        && SELECTEDVALUE ( 'TTC Incidents'[Route] ) <> "Missing",
+    [Delay Share]
+)
+
+// Calculated columns (Modeling > New column), not measures:
+// Hour         = VALUE ( LEFT ( 'TTC Incidents'[Time], 2 ) )
+// Day Sort     = WEEKDAY ( 'TTC Incidents'[Date], 2 )
+// Month        = FORMAT ( 'TTC Incidents'[Date], "MMM" )
+// Month Number = MONTH ( 'TTC Incidents'[Date] )
+// Delay Status = IF ( 'TTC Incidents'[delay] = 1, "Delayed", "No delay" )
+// Sort Day by Day Sort and Month by Month Number. Day Sort is computed from
+// Date, not Day: a column sorted by a column derived from itself is a
+// circular dependency in Power BI.

@@ -1,0 +1,193 @@
+{
+  "compatibilityLevel": 1606,
+  "model": {
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"TTC Incidents\"]"
+      },
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DevMode\"]"
+      }
+    ],
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "TTC Incidents",
+        "columns": [
+          {
+            "name": "Date",
+            "dataType": "dateTime",
+            "formatString": "yyyy-mm-dd",
+            "lineageTag": "f2e50ae1-6933-4ac1-977f-db46180dec1e",
+            "sourceColumn": "Date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Route",
+            "dataType": "string",
+            "lineageTag": "f8a48ffb-814f-42b5-a081-0a389dd4459b",
+            "sourceColumn": "Route",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Time",
+            "dataType": "string",
+            "lineageTag": "f2e037a5-43cb-4e1c-86a9-5f198a3234b8",
+            "sourceColumn": "Time",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Day",
+            "dataType": "string",
+            "lineageTag": "df3788a2-940d-4de3-bb35-2933100f3e51",
+            "sortByColumn": "Day Sort",
+            "sourceColumn": "Day",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Incident",
+            "dataType": "string",
+            "lineageTag": "beae649c-bb62-4b26-84c6-0702f9353999",
+            "sourceColumn": "Incident",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Direction",
+            "dataType": "string",
+            "lineageTag": "404a32b4-5d97-4d56-aa9f-c4844829971b",
+            "sourceColumn": "Direction",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Vehicle",
+            "dataType": "string",
+            "lineageTag": "7ff30367-088f-49f6-9038-416f1769f46a",
+            "sourceColumn": "Vehicle",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "delay",
+            "dataType": "int64",
+            "lineageTag": "fd60f324-10cd-4f57-af6a-8698dd4273c3",
+            "sourceColumn": "delay",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Hour",
+            "dataType": "double",
+            "expression": "VALUE ( LEFT ( 'TTC Incidents'[Time], 2 ) )",
+            "formatString": "0",
+            "isDataTypeInferred": true,
+            "lineageTag": "a2c4b5b9-b7cf-4357-b517-f66a324fb9b1",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "Day Sort",
+            "dataType": "int64",
+            "expression": "WEEKDAY ( 'TTC Incidents'[Date], 2 )",
+            "isDataTypeInferred": true,
+            "isHidden": true,
+            "lineageTag": "30145246-83c8-4788-a005-b9a1c114532b",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "Month",
+            "dataType": "string",
+            "expression": "FORMAT ( 'TTC Incidents'[Date], \"MMM\" )",
+            "isDataTypeInferred": true,
+            "lineageTag": "88adfc78-cdc9-4f7d-b640-edd47c586e36",
+            "sortByColumn": "Month Number",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "Month Number",
+            "dataType": "int64",
+            "expression": "MONTH ( 'TTC Incidents'[Date] )",
+            "isDataTypeInferred": true,
+            "isHidden": true,
+            "lineageTag": "db7cda13-4551-4262-be88-241d2f57c7fe",
+            "summarizeBy": "none",
+            "type": "calculated"
+          },
+          {
+            "name": "Delay Status",
+            "dataType": "string",
+            "expression": "IF ( 'TTC Incidents'[delay] = 1, \"Delayed\", \"No delay\" )",
+            "isDataTypeInferred": true,
+            "lineageTag": "2d3e1e44-4cd9-470e-a4e2-b9ce311ad0c3",
+            "summarizeBy": "none",
+            "type": "calculated"
+          }
+        ],
+        "lineageTag": "b16f46bc-5107-4698-b91d-bd5056ac6d3d",
+        "measures": [
+          {
+            "name": "Incident Count",
+            "expression": "COUNTROWS ( 'TTC Incidents' )",
+            "formatString": "#,0",
+            "lineageTag": "58c1b6cb-1a5e-4d95-be70-8330dac19f3f"
+          },
+          {
+            "name": "Incidents With Delay",
+            "expression": "CALCULATE ( [Incident Count], 'TTC Incidents'[delay] = 1 )",
+            "formatString": "#,0",
+            "lineageTag": "0134f432-3860-43d7-87be-79c60f0ae605"
+          },
+          {
+            "name": "Delay Share",
+            "expression": "DIVIDE ( [Incidents With Delay], [Incident Count] )",
+            "formatString": "0.0%",
+            "lineageTag": "aca6e84c-76dd-4ce1-af99-41ef7eec6804"
+          },
+          {
+            "name": "On-Time Incidents",
+            "expression": "[Incident Count] - [Incidents With Delay]",
+            "formatString": "#,0",
+            "lineageTag": "b30f8dd3-6de1-4eb1-a6ab-fdcb62c8e638"
+          },
+          {
+            "name": "Distinct Routes",
+            "expression": "CALCULATE ( DISTINCTCOUNT ( 'TTC Incidents'[Route] ), 'TTC Incidents'[Route] <> \"Missing\" )",
+            "formatString": "#,0",
+            "lineageTag": "c647ee82-9fed-4dfc-a9c7-5fabe850f753"
+          },
+          {
+            "name": "Delay Share (routes with 200+ incidents)",
+            "expression": "IF ( [Incident Count] >= 200 && SELECTEDVALUE ( 'TTC Incidents'[Route] ) <> \"Missing\", [Delay Share] )",
+            "formatString": "0.0%",
+            "lineageTag": "b3ccf865-9417-4dad-b3bb-ec10db241fe1"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "TTC Incidents",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(\"https://raw.githubusercontent.com/ChendongFei/ttc-bus-delay/main/powerbi/data/analysis_data.csv\"), [Delimiter = \",\", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),",
+                "    Typed = Table.TransformColumnTypes(Promoted, {{\"Date\", type date}, {\"Route\", type text}, {\"Time\", type text}, {\"Day\", type text}, {\"Incident\", type text}, {\"Direction\", type text}, {\"Vehicle\", type text}, {\"delay\", Int64.Type}}, \"en-US\"),",
+                "    Missing = Table.ReplaceValue(Typed, \"NA\", \"Missing\", Replacer.ReplaceValue, {\"Route\", \"Direction\"})",
+                "in",
+                "    Missing"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

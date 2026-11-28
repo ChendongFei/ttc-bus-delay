@@ -2,7 +2,7 @@
 
 Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses **50,039 TTC bus incident records from January to October 2024** (Toronto Open Data), finds where the delay minutes concentrate, and models the probability that a logged incident involves a real delay with gradient boosting and logistic regression.
 
-**Stack:** SQL (cleaning, feature engineering, metrics) · Python (pandas, scikit-learn) · R (original modelling pipeline and written report) · Power BI (dashboard package). Every headline number is produced in at least two tools and the runs check each other.
+**Stack:** SQL (cleaning, feature engineering, metrics) · Python (pandas, scikit-learn) · R (original modelling pipeline and written report) · Power BI (two-page dashboard). Every headline number is produced in at least two tools and the runs check each other.
 
 ## Key findings
 
@@ -24,7 +24,7 @@ Toronto Open Data (2024 workbook)
             └─ python/analysis.py ── pandas cross-check of the SQL figures (stops on mismatch),
                                      scikit-learn models, baseline, temporal holdout, sensitivity
 R pipeline (scripts/01–05): same cleaning rules, glm + gbm, figures, written report in paper/
-Power BI (powerbi/): cleaned dataset, DAX measures, dashboard build guide
+Power BI (powerbi/): two-page dashboard (.pbix and PBIP), DAX measures, screenshots
 ```
 
 ## Model results
@@ -70,7 +70,11 @@ The concentration of delay minutes in the morning peak comes from a relatively s
 
 ## Power BI
 
-`powerbi/` holds the dashboard package: the cleaned dataset as a CSV, the DAX measures (incident count, delay share, distinct routes, hour and day sort columns), and a step by step guide to the two-page dashboard (delay share by hour, incidents by type, delay share by route). See [powerbi/README.md](powerbi/README.md).
+`powerbi/` holds a two-page Power BI dashboard showing delay patterns by hour, route and incident type, as `ttc-bus-delay.pbix` (data included) and as a Power BI Project (`ttc-bus-delay.pbip`, text files). The Overview page has headline cards, slicers for incident type, direction and month, delay share by hour and by day, and incidents by type. The second page compares delay share across routes and splits each incident type into delayed and not delayed. See [powerbi/README.md](powerbi/README.md) for details and the DAX measures.
+
+| Overview | Routes and incident types |
+|---|---|
+| [![Overview page](powerbi/screenshots/overview.png)](powerbi/screenshots/overview.png) | [![Routes and incident types page](powerbi/screenshots/routes.png)](powerbi/screenshots/routes.png) |
 
 ## Reproduce
 
@@ -116,7 +120,7 @@ The modelling target is `delay`: 1 when the incident's recorded `Min Delay` is g
 - `scripts/01`–`05`: R pipeline (download, clean, validate, EDA, models)
 - `results/`: R model metrics and figures
 - `paper/`: written report (Quarto source and bibliography)
-- `powerbi/`: dashboard package
+- `powerbi/`: Power BI dashboard (.pbix and PBIP), DAX measures, screenshots
 
 ## License
 
