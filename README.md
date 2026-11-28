@@ -4,6 +4,8 @@ Which TTC bus incidents actually delay service, and when is the network most vul
 
 **Stack:** SQL (cleaning, feature engineering, metrics) · Python (pandas, scikit-learn) · R (original modelling pipeline and written report) · Power BI (two-page dashboard). Every headline number is produced in at least two tools and the runs check each other.
 
+**Project history:** this started as a university course project in 2024 (the original R analysis and the report in `paper/`). It was reorganized and uploaded to GitHub in 2026, when the SQL and Python pipeline, the Power BI dashboard and the reproducibility checks were added, so the commit history starts in 2026.
+
 ## Key findings
 
 - **Delay minutes concentrate in the weekday morning peak.** Weekday incidents between 7 and 9 AM (the 7, 8 and 9 o'clock hours, 07:00 to 09:59) account for **15.6% of all delay minutes** (165,606 of 1,064,488), against 10.2% of incidents. **Routes 935, 35 and 41** lead that window, together 23.8% of its delay minutes. Route 935 gets there with 59 incidents averaging 232 minutes each, so the ranking is driven by long disruptions rather than many small ones (see the sensitivity check below).
