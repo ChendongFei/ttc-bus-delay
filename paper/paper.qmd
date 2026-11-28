@@ -3,10 +3,10 @@ title: "Delays in Toronto’s Bus Network: Identifying Critical Factors and Week
 subtitle: "Incident Types and Weekday Trends as Key Contributors to Transit Inefficiencies"
 author: 
   - Chendong Fei
-thanks: "Code and data are available at:[https://github.com/Chendong-Fei/ttc-bus-delay.git](https://github.com/Chendong-Fei/ttc-bus-delay.git)."
+thanks: "Code and data are available at:[https://github.com/ChendongFei/ttc-bus-delay](https://github.com/ChendongFei/ttc-bus-delay)."
 date: today
 date-format: long
-abstract: "This paper examines delays in Toronto's bus network to identify the primary factors contributing to service disruptions and how they vary across the week. Using a dataset of over 42,000 recorded incidents, we find that delays are most commonly caused by specific types of incidents, such as security issues and general operational delays, with significant variations in their impact. Furthermore, average delays tend to peak on certain days of the week, revealing patterns in operational inefficiencies. These findings provide actionable insights for transit authorities, highlighting areas where targeted interventions can improve service reliability and commuter experience."
+abstract: "This paper examines delays in Toronto's bus network to identify the primary factors contributing to service disruptions and how they vary across the week. Using a dataset of 50,039 recorded incidents (January to October 2024), we find that delays are most commonly caused by specific types of incidents, such as security issues and general operational delays, with significant variations in their impact. Furthermore, average delays tend to peak on certain days of the week, revealing patterns in operational inefficiencies. These findings provide actionable insights for transit authorities, highlighting areas where targeted interventions can improve service reliability and commuter experience."
 format: pdf
 number-sections: true
 bibliography: references.bib
@@ -29,7 +29,7 @@ library(gbm)
 library(knitr)
 library(dplyr)
 
-data <- read_parquet("../data/02-analysis_data/analysis_data.parquet")
+data <- read_parquet("../data/processed/analysis_data.parquet")
 ```
 
 
@@ -50,7 +50,7 @@ This paper is organized as follows: @sec-data describes the dataset and its prep
 
 The data analyzed in this study comes fromth e Toronto Transit Commission (TTC) bus delay records, made publicly available through the City of Toronto Open Data Portal[@TorontoTransitCommission]. The analysis is conducted using the statistical programming language R [@citeR], leveraging several key packages for data manipulation and visualization. These include `readr`[@readr] for reading of CSV or other text formats, `tidyverse` [@tidyverse] for data wrangling, `ggplot2` [@ggplot2] for data visualization, `dplyr`[@dplyr] for data fame operations such as filtering and sorting,`knitr`[@knitr] for generating dynamic reports, `arrow`[@arrow] for reading and writing data in efficient formats like Parquet, and `caret` [@caret] for modeling. 
 
-The dataset contains over 42,000 observations of bus delay incidents, capturing variables such as the date, time, location, route, delay duration, and type of incident. This granular data enables an in-depth examination of the factors contributing to delays, from operational issues to external disruptions. Additionally, it provides temporal and spatial information, allowing for the exploration of patterns across days of the week and bus routes.
+The dataset contains 50,039 observations (January to October 2024) of bus delay incidents, capturing variables such as the date, time, location, route, delay duration, and type of incident. This granular data enables an in-depth examination of the factors contributing to delays, from operational issues to external disruptions. Additionally, it provides temporal and spatial information, allowing for the exploration of patterns across days of the week and bus routes.
 
 While similar datasets for other transit modes, such as subways or streetcars, are available, this dataset was selected due to its focus on bus operations, which are more susceptible to traffic and environmental disruptions. Its rich detail and wide scope make it particularly well-suited for building predictive models and identifying actionable trends to improve service reliability.
 
@@ -166,7 +166,7 @@ The trend of delays across different hours of the day, represented as the averag
 #| fig-cap: "The proportion trends across different time intervals. The curve highlights variations over the period, emphasizing peaks and troughs in the observed proportions."
 #| echo: false
 
-data <- read_parquet("../data/02-analysis_data/analysis_data.parquet")
+data <- read_parquet("../data/processed/analysis_data.parquet")
 
 # Extract hour from the 'Time' column
 data$Hour <- as.integer(format(as.POSIXct(data$Time, format = "%H:%M:%S"), "%H"))
@@ -236,7 +236,7 @@ ggplot(filtered_data, aes(x = Route, y = Vehicle, color = as.factor(delay))) +
 #| fig-cap: "illustrating the average delay observed across different days of the week. Each bar reflects the proportion of delays, highlighting patterns in how delays vary throughout the week."
 #| echo: false
 
-data <- read_parquet("../data/02-analysis_data/analysis_data.parquet")
+data <- read_parquet("../data/processed/analysis_data.parquet")
 
 # Group data by 'Day' and calculate the average delay
 weekday_delay <- data %>%

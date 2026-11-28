@@ -10,3 +10,4 @@ models/*.rds
 .Rhistory
 .RData
 .Ruserdata
+Rplots.pdf

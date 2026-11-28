@@ -1,102 +1,122 @@
-# TTC Bus Delay Analysis
+# TTC Bus Delay Operational Analysis
 
-Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses 50,039 TTC bus incident records from January to October 2024 (Toronto Open Data) and models the probability that a logged incident involves a real delay, using logistic regression as the main model and gradient boosting as a predictive benchmark.
+Which TTC bus incidents actually delay service, and when is the network most vulnerable? This project analyses **50,039 TTC bus incident records from January to October 2024** (Toronto Open Data), finds where the delay minutes concentrate, and models the probability that a logged incident involves a real delay with gradient boosting and logistic regression.
 
-The analysis is implemented in R (the primary pipeline), with the headline metrics also written in SQL, an independent Python implementation of the full pipeline, and a Power BI dashboard package, so the same results can be checked in each tool.
+**Stack:** SQL (cleaning, feature engineering, metrics) · Python (pandas, scikit-learn) · R (original modelling pipeline and written report) · Power BI (dashboard package). Every headline number is produced in at least two tools and the runs check each other.
 
 ## Key findings
 
-- **Morning peak vulnerability.** The share of incidents involving a delay climbs steeply after 5 AM and peaks between 6 and 9 AM (about 92 to 94 percent of logged incidents in those hours involve a delay), consistent with higher demand and tighter headways during the morning rush.
-- **Delay minutes concentrate in the same window.** Weekday incidents in the 7, 8 and 9 o'clock hours account for 15.6% of all delay minutes in the data (165,606 of 1,064,488 minutes), led by routes 935, 35 and 41. See query 7 in `sql/metrics.sql` and `python/outputs/delay_minutes_summary.csv`.
-- **Incident type matters most.** Mechanical issues are the single largest category (16,642 incidents, a third of the total), followed by operator related operations incidents and security incidents. Incident type, route, and direction all carry significant signal about delay risk.
-- **The logistic model performs well.** On a held out test set it reaches 92.07% accuracy (precision 94.23%, recall 97.08%, F1 95.63%, ROC-AUC 0.8888). Gradient boosting scores a slightly higher AUC (0.8914) but is harder to interpret, so the logistic model is the primary result: its coefficients say which factors raise or lower delay risk, not just that risk is high.
-- **Read the accuracy with the base rate.** 88.6% of logged incidents involve a delay, so a trivial model that always predicts "delay" already scores 88.6% accuracy. The model's value is in ranking and explaining risk (AUC, per factor coefficients), not in the headline accuracy alone.
+- **Delay minutes concentrate in the weekday morning peak.** Weekday incidents between 7 and 9 AM (the 7, 8 and 9 o'clock hours, 07:00 to 09:59) account for **15.6% of all delay minutes** (165,606 of 1,064,488), against 10.2% of incidents. **Routes 935, 35 and 41** lead that window, together 23.8% of its delay minutes. Route 935 gets there with 59 incidents averaging 232 minutes each, so the ranking is driven by long disruptions rather than many small ones (see the sensitivity check below).
+- **Gradient boosting reaches 91% accuracy (F1 0.95).** On a stratified 20% holdout the gradient boosting model scores 91.12% accuracy, F1 0.952 and ROC-AUC 0.891; logistic regression scores 92.07% accuracy, F1 0.956 and ROC-AUC 0.889.
+- **Read the accuracy against the base rate.** 88.6% of logged incidents involve a delay, so always predicting "delay" already scores 88.6% accuracy and F1 0.940. The models' value is in ranking risk (AUC about 0.89 against 0.5 for the baseline) and in what the coefficients say about which incidents cause delays.
+- **Morning peak vulnerability.** The share of incidents that cause a delay climbs steeply after 5 AM and peaks at 94.2% in the 7 o'clock hour.
+- **Incident type matters most.** Mechanical issues are the largest category (16,642 incidents, a third of the total) and delay service 98% of the time; "General Delay" entries delay service only 36% of the time.
 
-Full write up, diagnostics, and discussion: [paper/paper.qmd](paper/paper.qmd).
+## Pipeline
 
-## Results
+```
+Toronto Open Data (2024 workbook)
+  └─ python/download.py ─ keeps Jan–Oct 2024, verifies a fingerprint of the subset
+       └─ sql/clean.sql ─── cleaning + feature engineering in SQL
+            │                (target, valid directions, hour, weekday, weekday AM peak,
+            │                 month, route incident counts)
+            ├─ sql/metrics.sql ── headline metrics, incl. delay-minutes window and top routes
+            └─ python/analysis.py ── pandas cross-check of the SQL figures (stops on mismatch),
+                                     scikit-learn models, baseline, temporal holdout, sensitivity
+R pipeline (scripts/01–05): same cleaning rules, glm + gbm, figures, written report in paper/
+Power BI (powerbi/): cleaned dataset, DAX measures, dashboard build guide
+```
 
-| Model | Metric | Value |
-|---|---|---|
-| Logistic regression | Accuracy | 0.9207 |
-| Logistic regression | Precision | 0.9423 |
-| Logistic regression | Recall | 0.9708 |
-| Logistic regression | F1-Score | 0.9563 |
-| Logistic regression | ROC-AUC | 0.8888 |
-| Gradient boosting | Accuracy | 0.9112 |
-| Gradient boosting | Precision | 0.9132 |
-| Gradient boosting | Recall | 0.9942 |
-| Gradient boosting | F1-Score | 0.9520 |
-| Gradient boosting | ROC-AUC | 0.8914 |
+## Model results
 
-Test set: stratified 20% holdout, split seed 42. See `results/model_metrics.csv`.
+Stratified 80/20 split, seed 42, threshold 0.5. R results are in `results/model_metrics.csv`; Python results in `python/outputs/`.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Gradient boosting (R gbm) | **0.9112** | 0.9132 | 0.9942 | **0.9520** | 0.8914 |
+| Logistic regression (R glm) | 0.9207 | 0.9423 | 0.9708 | 0.9563 | 0.8888 |
+| Logistic regression (Python) | 0.9257 | 0.9442 | 0.9736 | 0.9587 | 0.9024 |
+| Gradient boosting (Python, same settings) | 0.8982 | 0.8995 | 0.9964 | 0.9455 | 0.8631 |
+| Always predict "delay" (baseline) | 0.8861 | 0.8861 | 1.0000 | 0.9396 | 0.5000 |
+
+The scikit-learn gradient boosting model uses the same headline settings as R's gbm (100 trees, learning rate 0.01, depth 3) and lands lower, because the two libraries grow and shrink trees differently. With so few, heavily shrunk trees both models predict "no delay" for only a small number of incidents; their gain over the baseline is in ranking (AUC), not in the 0.5-threshold accuracy.
+
+**Temporal holdout** (train January to August, test September and October), from `python/outputs/model_baseline_and_temporal.csv`:
+
+| Model (Python) | Accuracy | F1 | ROC-AUC |
+|---|---:|---:|---:|
+| Logistic regression | 0.9052 | 0.9465 | 0.8861 |
+| Gradient boosting | 0.8727 | 0.9318 | 0.8333 |
+| Always predict "delay" | 0.8696 | 0.9302 | 0.5000 |
+
+Performance holds up on later months for logistic regression; gradient boosting at these settings drops close to the baseline on accuracy while keeping a useful AUC.
+
+## Delay-minutes sensitivity
+
+Delay length is very skewed (median 11 minutes, 99th percentile 264, maximum 975). `python/outputs/delay_minutes_sensitivity.csv` recomputes the weekday 7 to 9 AM share:
+
+| Variant | Window share of delay minutes | Window share of incidents |
+|---|---:|---:|
+| All incidents (headline) | 15.6% | 10.2% |
+| Each incident capped at the 99th percentile (264 min) | 12.8% | 10.2% |
+| Incidents of 300 minutes or more excluded | 9.2% | 10.2% |
+
+The concentration of delay minutes in the morning peak comes from a relatively small number of long disruptions in that window. For operations that is the actionable part (those long incidents on routes 935, 35 and 41 are what a response plan would target), but it means the 15.6% figure should be read as "long disruptions cluster in the weekday morning peak", not "every morning incident is longer".
 
 ## SQL
 
-`sql/metrics.sql` computes the headline numbers directly from the cleaned dataset: overall delay share, delay share by hour of day, incident mix by type, delay share by day of week, the highest delay routes, and delay share by direction. The queries are standard SQL (verified against SQLite) and reproduce the R pipeline's figures exactly, including the 07:00 delay share peak of 0.942 and Mechanical as the largest category at 16,642 incidents. A final pair of queries works on the raw records to total the delay minutes themselves, which is where the 15.6% morning peak figure comes from.
-
-## Python implementation
-
-`python/analysis.py` reimplements the whole pipeline in Python (pandas and scikit-learn): the same cleaning rules, the same features, a stratified 80/20 split with seed 42, and the same two models. Its logistic regression lands close to the R model; the gradient boosting run is weaker at the same headline settings, which is reported as is.
-
-| Model (Python) | Accuracy | Precision | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|---|
-| Logistic regression | 0.9257 | 0.9443 | 0.9735 | 0.9587 | 0.9020 |
-| Gradient boosting | 0.8982 | 0.8995 | 0.9964 | 0.9455 | 0.8631 |
-
-See `python/outputs/` for the full metrics, EDA tables, and the largest logistic coefficients.
+- `sql/clean.sql`: builds the model-ready `incidents` table from the raw records in SQLite: types the columns, applies the study window, creates the `delay` target, keeps valid compass directions, and engineers `hour`, `is_weekday`, `weekday_am_peak`, `month` and `route_incidents` (a window function).
+- `sql/metrics.sql`: overall delay share, delay share by hour, day and direction, incident mix, highest-delay routes, and the delay-minutes window with its top routes. `python/analysis.py` runs every query and saves each result to `python/outputs/sql/`.
 
 ## Power BI
 
-`powerbi/` holds a dashboard package: the cleaned dataset as a CSV, the DAX measures (incident count, delay share, distinct routes, and the hour and day sort columns), and a step by step guide to assembling the two page dashboard in Power BI Desktop. See [powerbi/README.md](powerbi/README.md).
-
-## Data
-
-Source: [TTC Bus Delay Data](https://open.toronto.ca/dataset/ttc-bus-delay-data/), City of Toronto Open Data Portal, released under the Open Government Licence for the City of Toronto. The raw file is not redistributed here; `scripts/01-download_data.R` documents how it was obtained and converted. See [data/README.md](data/README.md) for the data dictionary.
-
-The modelling target is `delay`: 1 when the incident's recorded `Min Delay` is greater than zero, 0 otherwise. Incidents are logged even when no delay resulted, which is what makes the classification meaningful.
-
-## Repository structure
-
-- `scripts/01-download_data.R`: converts the portal's Excel release to CSV and Parquet
-- `scripts/02-clean_data.R`: builds the analysis dataset and the `delay` target
-- `scripts/03-validate_data.R`: sanity tests for the analysis dataset (testthat)
-- `scripts/04-eda.R`: delay patterns by hour, day of week, and incident type; figures to `results/`
-- `scripts/05-model_data.R`: preprocessing, train/test split, logistic regression and gradient boosting, metrics and ROC figure
-- `paper/`: full report (Quarto source and bibliography)
-- `results/`: model metrics and figures
-- `models/`: fitted model objects (created by `scripts/05-model_data.R`, not tracked)
-- `sql/metrics.sql`: the headline metrics as SQL queries
-- `python/`: independent Python implementation (`analysis.py`, `requirements.txt`, `outputs/`)
-- `powerbi/`: dashboard package (dataset CSV, DAX measures, build guide)
+`powerbi/` holds the dashboard package: the cleaned dataset as a CSV, the DAX measures (incident count, delay share, distinct routes, hour and day sort columns), and a step by step guide to the two-page dashboard (delay share by hour, incidents by type, delay share by route). See [powerbi/README.md](powerbi/README.md).
 
 ## Reproduce
 
-Requires R with the tidyverse, arrow, caret, pROC, gbm, broom, testthat, and opendatatoronto packages.
+Python 3.12 (SQL runs in the bundled SQLite):
 
 ```bash
-# 1. Download the 2024 workbook from the Toronto Open Data link above and
-#    save it as data/raw/ttc-bus-delay-data-2024.xlsx
-Rscript scripts/01-download_data.R
+python -m pip install -r python/requirements.txt
+python python/download.py      # Jan–Oct 2024 subset, fingerprint-checked
+python python/analysis.py      # SQL cleaning + metrics, models, checks -> python/outputs/
+```
+
+R (tidyverse, arrow, caret, pROC, gbm, broom, testthat, readxl):
+
+```bash
+Rscript scripts/01-download_data.R   # downloads if needed, applies the same window and fingerprint
 Rscript scripts/02-clean_data.R
 Rscript scripts/03-validate_data.R
 Rscript scripts/04-eda.R
 Rscript scripts/05-model_data.R
 ```
 
-The Python implementation runs from the raw CSV produced by step 1:
+**Why the study window is pinned.** The portal replaced the January to October 2024 file with a full-year file (59,643 rows) in January 2025. Both download scripts keep 1 January to 31 October 2024 and stop unless the subset has exactly 50,039 incidents, 44,338 with a delay and 1,064,488 delay minutes. Verified on 28 November 2026: both pipelines reproduce every committed result from a fresh download.
 
-```bash
-python -m pip install -r python/requirements.txt
-python python/analysis.py
-```
+## Data
+
+Source: [TTC Bus Delay Data](https://open.toronto.ca/dataset/ttc-bus-delay-data/), City of Toronto Open Data Portal, Open Government Licence for the City of Toronto. Raw files are not redistributed. See [data/README.md](data/README.md) for the data dictionary.
+
+The modelling target is `delay`: 1 when the incident's recorded `Min Delay` is greater than zero, 0 otherwise. Incidents are logged even when no delay resulted, which is what makes the classification meaningful. `Min Delay` and `Min Gap` are removed from the model features because they define (or nearly define) the target.
 
 ## Limitations
 
-- The data cover January to October 2024 only, and reflect what TTC staff logged; underreporting or inconsistent logging across routes would bias the patterns.
-- `delay` collapses delay severity into a yes/no outcome. A one minute delay and a one hour delay count the same; the data support a severity model as a follow up.
-- Predictors are observational attributes of the incident, so coefficients describe association within logged incidents, not the causal effect of changing an operational policy.
-- The model is evaluated on a random holdout from the same period. Performance on a later period (temporal holdout) would be a stronger test.
+- January to October 2024 only, as logged by TTC staff; underreporting or inconsistent logging across routes would bias the patterns.
+- `delay` collapses severity into yes/no. A severity model on delay minutes is a natural follow-up, and the skew above shows it would need to handle very long incidents explicitly.
+- Coefficients describe association within logged incidents, not the causal effect of an operational change.
+- Direction is missing for 7,808 incidents and is imputed with the most common direction, following the original pipeline. Missingness is itself informative (75% of those incidents involve a delay against 91% when a direction is recorded), so a "missing" category would be a better choice in a revision.
+- Routes with very few incidents get extreme logistic coefficients (about ±10); pooling rare routes would stabilise them.
+- 176 rows repeat an earlier row exactly. They are kept, because two identical incidents on the same route, time and vehicle can be genuine, but they are worth checking with TTC.
+
+## Repository structure
+
+- `python/download.py`, `python/analysis.py`, `python/outputs/`: SQL + Python pipeline and its outputs
+- `sql/clean.sql`, `sql/metrics.sql`: cleaning, feature engineering and metrics in SQL
+- `scripts/01`–`05`: R pipeline (download, clean, validate, EDA, models)
+- `results/`: R model metrics and figures
+- `paper/`: written report (Quarto source and bibliography)
+- `powerbi/`: dashboard package
 
 ## License
 

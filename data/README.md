@@ -7,7 +7,8 @@ Licence for the City of Toronto. Coverage in this project: incidents dated
 
 ## Layout
 
-- `raw/`: the portal release converted without changes by
+- `raw/`: the portal release, restricted to 1 January to 31 October 2024 and
+  fingerprint-checked, written by `python/download.py` or
   `scripts/01-download_data.R` (`ttc-bus-delay-data-2024.csv` / `.parquet`).
   Not tracked in git; download the workbook from the portal and run the
   script to recreate it.
