@@ -1,11 +1,11 @@
 model,metric,value
-Logistic regression,Accuracy,0.9207
-Logistic regression,Precision,0.9423
-Logistic regression,Recall,0.9708
-Logistic regression,F1-Score,0.9563
-Logistic regression,ROC-AUC,0.8888
-Gradient boosting,Accuracy,0.9112
-Gradient boosting,Precision,0.9132
-Gradient boosting,Recall,0.9942
-Gradient boosting,F1-Score,0.952
-Gradient boosting,ROC-AUC,0.8914
+Logistic regression,Accuracy,0.9223
+Logistic regression,Precision,0.9412
+Logistic regression,Recall,0.9731
+Logistic regression,F1-Score,0.9569
+Logistic regression,ROC-AUC,0.9008
+Gradient boosting,Accuracy,0.9136
+Gradient boosting,Precision,0.9167
+Gradient boosting,Recall,0.9927
+Gradient boosting,F1-Score,0.9532
+Gradient boosting,ROC-AUC,0.8965

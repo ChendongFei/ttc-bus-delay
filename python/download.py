@@ -1,15 +1,8 @@
-"""Download the 2024 TTC bus delay release and pin the study window.
+"""Download the 2024 TTC bus delay file and keep January to October.
 
-The City of Toronto replaced the January to October 2024 file with a
-full-year file in January 2025, so downloading "the 2024 data" no longer
-gives the dataset this project analysed. This script downloads the current
-2024 workbook, keeps 1 January to 31 October 2024, and checks a fingerprint
-of that subset (row count, delayed incidents, total delay minutes) before
-writing data/raw/ttc-bus-delay-data-2024.csv. If the portal ever edits those
-records, it stops instead of letting different data into the analysis.
-
-Run from the repository root:
-    python python/download.py
+In January 2025 the portal replaced the January to October file with a
+full-year one. The project uses the original period, so the later months are
+dropped and the totals are checked before anything is saved.
 """
 
 import io
@@ -28,7 +21,7 @@ START, END = "2024-01-01", "2024-11-01"  # end is exclusive
 EXPECTED = {"rows": 50039, "delayed_incidents": 44338, "total_delay_minutes": 1064488}
 
 
-def fingerprint(d):
+def totals(d):
     minutes = pd.to_numeric(d["Min Delay"], errors="coerce")
     return {
         "rows": len(d),
@@ -48,14 +41,14 @@ def main():
     d["Date"] = pd.to_datetime(d["Date"])
     d = d[(d["Date"] >= START) & (d["Date"] < END)].copy()
     d["Date"] = d["Date"].dt.strftime("%Y-%m-%d")
-    # Excel stores times as time objects; write them as HH:MM like the R export.
+    # Excel times come through as HH:MM:SS
     d["Time"] = d["Time"].astype(str).str.slice(0, 5)
 
-    found = fingerprint(d)
+    found = totals(d)
     if found != EXPECTED:
-        raise ValueError(f"Study window changed at the source: {found} != {EXPECTED}")
+        raise ValueError(f"The portal data changed: {found} != {EXPECTED}")
     d.to_csv(raw_dir / "ttc-bus-delay-data-2024.csv", index=False)
-    print(f"Wrote {len(d)} incidents, {START} to 2024-10-31; fingerprint verified.")
+    print(f"Wrote {len(d)} incidents, 2024-01-01 to 2024-10-31.")
 
 
 if __name__ == "__main__":

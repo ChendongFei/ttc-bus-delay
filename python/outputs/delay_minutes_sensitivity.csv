@@ -1,4 +1,5 @@
 variant,window_share_of_delay_minutes,window_share_of_incidents
-All incidents (headline),0.15557338363607667,0.10204040848138451
+All incidents,0.15557338363607667,0.10204040848138451
 Each incident capped at the 99th percentile (264 min),0.12776666282589796,0.10204040848138451
-Incidents of 300 minutes or more excluded,0.09247667569389365,0.10204040848138451
+Incidents of 300 minutes or more excluded,0.09247667569389365,0.09955645161290323
+Diversions excluded,0.10254451890272202,0.09991785204721346

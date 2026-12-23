@@ -13,9 +13,8 @@ library(readxl)
 library(arrow)
 
 #### Download data ####
-# The portal distributes the 2024 delay data as an Excel workbook. In January
-# 2025 the January to October file was replaced by a full-year file, so the
-# study window is applied here and checked against a fingerprint.
+# The January to October file was replaced by a full-year file in January 2025,
+# so the later months are dropped below.
 url <- paste0(
   "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/",
   "e271cdae-8788-4980-96ce-6a5c95bc6618/resource/",
@@ -33,7 +32,7 @@ raw_data <- read_excel(xlsx_path, sheet = 1, guess_max = 10000)
 raw_data <- raw_data[as.Date(raw_data$Date) >= as.Date("2024-01-01") &
                        as.Date(raw_data$Date) <= as.Date("2024-10-31"), ]
 
-# Fingerprint of the analysed subset; stop if the source records changed.
+# stop if the records are not the ones used in the analysis
 minutes <- as.numeric(raw_data$`Min Delay`)
 stopifnot(
   nrow(raw_data) == 50039,

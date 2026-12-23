@@ -1,19 +1,10 @@
-"""TTC bus delay analysis: SQL + Python pipeline.
+"""TTC bus delay analysis in SQL and Python.
 
-1. Cleaning and feature engineering run in SQL (sql/clean.sql) on the raw
-   incidents loaded into SQLite.
-2. The headline metrics run in SQL (sql/metrics.sql); pandas recomputes the
-   delay-minutes figures independently and the run stops if they disagree.
-3. Python (pandas, scikit-learn) fits logistic regression and gradient
-   boosting on a stratified 80/20 split with seed 42, the same design as the
-   R models in ../scripts, and adds the checks needed to read the metrics:
-   an always-predict-delay baseline, a temporal holdout, and a sensitivity
-   check of the delay-minutes share to very long incidents.
+Cleans the raw incidents with sql/clean.sql, runs the queries in
+sql/metrics.sql, then fits logistic regression and gradient boosting.
+Results are written to python/outputs/.
 
-Run from the repository root:
-    python -m pip install -r python/requirements.txt
-    python python/download.py     # pinned Jan-Oct 2024 raw data
-    python python/analysis.py
+Run python/download.py first.
 """
 
 import re
@@ -47,6 +38,8 @@ METRIC_QUERIES = [
     "delay_share_by_direction",
     "delay_minutes_window",
     "delay_minutes_window_top_routes",
+    "delay_minutes_window_by_type",
+    "spring_diversions",
 ]
 
 
@@ -103,12 +96,7 @@ def eda_tables(d):
 
 
 def delay_minutes_summary(d):
-    """Where the delay minutes sit, recomputed in pandas.
-
-    The models use a yes or no delay target, but the records also carry the
-    delay length. Weekday incidents in the 7, 8 and 9 o'clock hours
-    (07:00 to 09:59) hold a disproportionate share of the delay minutes.
-    """
+    """Morning-peak share of delay minutes, computed separately from the SQL."""
     total = d["min_delay"].sum()
     window = d[d["weekday_am_peak"] == 1]
     window_minutes = window["min_delay"].sum()
@@ -136,25 +124,24 @@ def delay_minutes_summary(d):
 
 
 def delay_minutes_sensitivity(d):
-    """How much of the peak-window share comes from very long incidents.
-
-    Delay length is heavily right-skewed (median 11 minutes, maximum 975),
-    so the share is recomputed with long incidents capped or excluded.
-    """
+    """Recompute the morning-peak share without the longest incidents or diversions."""
+    minutes = d["min_delay"]
+    cap = minutes.quantile(0.99)
+    everything = pd.Series(True, index=d.index)
+    variants = [
+        ("All incidents", minutes, everything),
+        (f"Each incident capped at the 99th percentile ({cap:.0f} min)", minutes.clip(upper=cap), everything),
+        ("Incidents of 300 minutes or more excluded", minutes, minutes < 300),
+        ("Diversions excluded", minutes, d["Incident"] != "Diversion"),
+    ]
     rows = []
-    cap99 = d["min_delay"].quantile(0.99)
-    variants = {
-        "All incidents (headline)": d["min_delay"],
-        f"Each incident capped at the 99th percentile ({cap99:.0f} min)": d["min_delay"].clip(upper=cap99),
-        "Incidents of 300 minutes or more excluded": d["min_delay"].where(d["min_delay"] < 300, 0),
-    }
-    for label, minutes in variants.items():
-        in_window = d["weekday_am_peak"] == 1
+    for label, values, keep in variants:
+        peak = keep & (d["weekday_am_peak"] == 1)
         rows.append(
             {
                 "variant": label,
-                "window_share_of_delay_minutes": minutes[in_window].sum() / minutes.sum(),
-                "window_share_of_incidents": in_window.mean(),
+                "window_share_of_delay_minutes": values[peak].sum() / values[keep].sum(),
+                "window_share_of_incidents": peak.sum() / keep.sum(),
             }
         )
     return pd.DataFrame(rows)
@@ -172,9 +159,9 @@ def classification_metrics(y_true, prob):
 
 
 def fit_models(X_train, y_train):
-    # Logistic regression, effectively unpenalized to mirror R's glm.
+    # A large C switches off almost all regularization, to match R's glm.
     logit = LogisticRegression(max_iter=1000, C=1e6).fit(X_train, y_train)
-    # Gradient boosting with the same headline settings as the R gbm model.
+    # Same settings as the gbm model in scripts/05-model_data.R.
     gbm = GradientBoostingClassifier(
         n_estimators=100, learning_rate=0.01, max_depth=3, random_state=SEED
     ).fit(X_train, y_train)
@@ -187,7 +174,7 @@ def evaluate(models, X_test, y_test, label):
         prob = model.predict_proba(X_test)[:, 1]
         for k, v in classification_metrics(y_test, prob).items():
             rows.append({"split": label, "model": name, "metric": k, "value": v})
-    # Reference point: always predict "delay". Its AUC is 0.5 by definition.
+    # Baseline: always predict a delay.
     base = y_test.mean()
     for k, v in {
         "Accuracy": base,
@@ -210,7 +197,6 @@ def main():
     print(f"Rows: {len(d)}  Delay share: {d['delay'].mean():.4f}")
 
     summary, top_routes = delay_minutes_summary(d)
-    # pandas and SQL must agree on the delay-minutes headline.
     sql_window = sql_results["delay_minutes_window"].iloc[0]
     if not (
         np.isclose(sql_window["total_delay_minutes"], summary.total_delay_minutes[0])
@@ -229,18 +215,17 @@ def main():
     X = pd.get_dummies(d[FEATURES], columns=CATEGORICAL, dtype=float)
     y = d["delay"].astype(int)
 
-    # Headline design: stratified random 80/20 split, seed 42.
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=SEED, stratify=y
     )
     models = fit_models(X_train, y_train)
-    random_split = evaluate(models, X_test, y_test, "Random 80/20 (headline)")
+    random_split = evaluate(models, X_test, y_test, "Random 80/20")
     headline = random_split[random_split.model != "Always predict delay"].copy()
     headline["model"] = headline["model"] + " (Python)"
     headline[["model", "metric", "value"]].to_csv(OUT / "model_metrics_python.csv", index=False)
     print(headline[["model", "metric", "value"]].to_string(index=False))
 
-    # Stricter check: train on January to August, test on September and October.
+    # Train on January to August, test on September and October.
     train_mask = d["month"] <= 8
     temporal = evaluate(
         fit_models(X[train_mask], y[train_mask]), X[~train_mask], y[~train_mask],
@@ -250,7 +235,6 @@ def main():
         OUT / "model_baseline_and_temporal.csv", index=False
     )
 
-    # Largest logistic coefficients, for a sense of what drives delay risk.
     logit = models["Logistic regression"]
     coefs = pd.DataFrame({"feature": X.columns, "coefficient": logit.coef_[0]})
     coefs = (

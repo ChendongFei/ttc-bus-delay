@@ -14,14 +14,10 @@ library(arrow)
 data <- read_parquet("data/processed/analysis_data.parquet")
 dir.create("results", showWarnings = FALSE)
 
-# Hour of day from the recorded incident time ("HH:MM" or "HH:MM:SS").
 data <- data %>%
   mutate(hour = as.numeric(substr(Time, 1, 2)))
 
 #### Delay share by hour ####
-# Delays are already frequent around midnight, fall to a low at 4 to 5 AM,
-# then climb steeply into the morning peak (6 to 9 AM), where roughly 92 to
-# 94 percent of logged incidents involve an actual delay.
 hourly <- data %>%
   group_by(hour) %>%
   summarise(incidents = n(), delay_share = mean(delay), .groups = "drop")

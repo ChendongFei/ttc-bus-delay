@@ -20,17 +20,14 @@ data <- data %>%
     `Min Gap` = as.numeric(`Min Gap`)
   )
 
-# Target variable: 1 if the incident involved an actual delay, 0 otherwise.
-# Incidents are logged even when the recorded delay is zero minutes, so the
-# outcome is "did this incident delay service", not "was an incident logged".
+# 1 if the incident caused a delay. Incidents with 0 minutes are logged too.
 data <- data %>%
   mutate(delay = ifelse(`Min Delay` > 0, 1, 0))
 
 data <- data %>%
   select(-`Min Delay`, -`Min Gap`, -Location) %>%
   mutate(
-    # Keep only valid compass directions; anything else becomes NA and is
-    # handled at modelling time (see 05-model_data.R).
+    # anything that is not a compass direction becomes NA
     Direction = ifelse(Direction %in% c("N", "S", "W", "E"), Direction, NA)
   )
 

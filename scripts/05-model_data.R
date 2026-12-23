@@ -1,10 +1,8 @@
 #### Preamble ####
-# Purpose: Model whether a logged TTC incident involves an actual delay.
-#          Fits a logistic regression (interpretable main model) and a
-#          gradient boosting model (predictive benchmark) on an 80/20
-#          stratified split, and saves metrics and fitted models.
+# Purpose: Model whether a logged incident delays service, with logistic
+#          regression and gradient boosting
 # Author: Chendong Fei
-# Date: 23 November 2024
+# Date: 23 November 2024 (split and missing routes fixed 22 December 2026)
 # Contact: chendongfei0912@gmail.com
 # License: MIT
 
@@ -23,30 +21,32 @@ data$Day <- as.factor(data$Day)
 data$Incident <- as.factor(data$Incident)
 data$Direction <- as.factor(data$Direction)
 
-# Reduce Time to the hour of day.
-if (all(grepl(":", data$Time))) {
-  data$Time <- as.numeric(format(strptime(data$Time, format = "%H:%M:%S"), "%H"))
-} else {
-  data$Time <- as.numeric(substr(data$Time, 1, 2))
-}
+# hour of day
+data$Time <- as.numeric(substr(as.character(data$Time), 1, 2))
 
-# Impute the most frequent category for missing Direction values.
+# 500 incidents have no route. glm() would silently drop them.
+data$Route[is.na(data$Route)] <- "Missing"
+
+# most frequent direction for the missing ones
 data$Direction[is.na(data$Direction)] <-
   names(sort(table(data$Direction), decreasing = TRUE))[1]
 
-#### Train/test split (stratified, seed fixed for reproducibility) ####
+#### Train/test split ####
 set.seed(42)
-train_index <- createDataPartition(data$delay, p = 0.8, list = FALSE)
+train_index <- createDataPartition(factor(data$delay), p = 0.8, list = FALSE)
 train_data <- data[train_index, ]
 test_data <- data[-train_index, ]
 
-# Align factor levels between train and test.
 for (col in c("Route", "Day", "Incident", "Direction")) {
   train_data[[col]] <- as.factor(train_data[[col]])
   test_data[[col]] <- factor(test_data[[col]], levels = levels(train_data[[col]]))
 }
 
-#### Logistic regression (main model) ####
+# A few rare routes only show up in the test rows and glm() cannot score them,
+# so leave those rows out for both models.
+test_data <- test_data[!is.na(test_data$Route), ]
+
+#### Logistic regression ####
 logit_model <- glm(delay ~ Route + Time + Day + Incident + Direction,
                    data = train_data, family = binomial(link = "logit"))
 
@@ -61,7 +61,7 @@ f1_score  <- 2 * (precision * recall) / (precision + recall)
 logit_roc <- roc(test_data$delay, test_data$logit_prob, quiet = TRUE)
 logit_auc <- as.numeric(auc(logit_roc))
 
-#### Gradient boosting (benchmark) ####
+#### Gradient boosting ####
 gbm_model <- gbm(
   formula = delay ~ Route + Time + Day + Incident + Direction,
   data = train_data,
@@ -69,7 +69,6 @@ gbm_model <- gbm(
   n.trees = 100,
   interaction.depth = 3,
   shrinkage = 0.01,
-  cv.folds = 5,
   verbose = FALSE
 )
 
@@ -84,7 +83,7 @@ gbm_precision <- gbm_confusion[2, 2] / sum(gbm_confusion[2, ])
 gbm_recall    <- gbm_confusion[2, 2] / sum(gbm_confusion[, 2])
 gbm_f1        <- 2 * (gbm_precision * gbm_recall) / (gbm_precision + gbm_recall)
 
-#### Save metrics, ROC figure, and models ####
+#### Save results ####
 dir.create("results", showWarnings = FALSE)
 dir.create("models", showWarnings = FALSE)
 metrics <- tibble(
@@ -95,9 +94,15 @@ metrics <- tibble(
 )
 write_csv(metrics, "results/model_metrics.csv")
 
+# which variables the boosted trees actually use
+importance <- as_tibble(summary(gbm_model, plotit = FALSE)) %>%
+  rename(variable = var, relative_influence = rel.inf) %>%
+  mutate(relative_influence = round(relative_influence, 1))
+write_csv(importance, "results/gbm_importance.csv")
+
 png("results/roc_comparison.png", width = 1200, height = 900, res = 160)
 plot(logit_roc, col = "blue", lwd = 2, legacy.axes = TRUE,
-     xlab = "Specificity", ylab = "Sensitivity", main = "")
+     xlab = "1 - Specificity", ylab = "Sensitivity", main = "")
 lines(gbm_roc, col = "green", lwd = 2)
 legend("bottomright",
        legend = c("Logistic Regression", "Gradient Boosting"),
@@ -108,3 +113,4 @@ saveRDS(logit_model, "models/logit_model.rds")
 saveRDS(gbm_model, "models/gbm_model.rds")
 
 print(metrics)
+print(importance)

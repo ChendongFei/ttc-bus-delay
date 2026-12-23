@@ -1,19 +1,19 @@
 split,model,metric,value
-Random 80/20 (headline),Logistic regression,Accuracy,0.9256594724220624
-Random 80/20 (headline),Logistic regression,Precision,0.9442257217847769
-Random 80/20 (headline),Logistic regression,Recall,0.9736129905277402
-Random 80/20 (headline),Logistic regression,F1-Score,0.9586942038640907
-Random 80/20 (headline),Logistic regression,ROC-AUC,0.9024296405764073
-Random 80/20 (headline),Gradient boosting,Accuracy,0.8981814548361311
-Random 80/20 (headline),Gradient boosting,Precision,0.8995215311004785
-Random 80/20 (headline),Gradient boosting,Recall,0.9963915200721696
-Random 80/20 (headline),Gradient boosting,F1-Score,0.9454817826761543
-Random 80/20 (headline),Gradient boosting,ROC-AUC,0.8631274778624504
-Random 80/20 (headline),Always predict delay,Accuracy,0.8860911270983214
-Random 80/20 (headline),Always predict delay,Precision,0.8860911270983214
-Random 80/20 (headline),Always predict delay,Recall,1.0
-Random 80/20 (headline),Always predict delay,F1-Score,0.9396058486967578
-Random 80/20 (headline),Always predict delay,ROC-AUC,0.5
+Random 80/20,Logistic regression,Accuracy,0.9256594724220624
+Random 80/20,Logistic regression,Precision,0.9442257217847769
+Random 80/20,Logistic regression,Recall,0.9736129905277402
+Random 80/20,Logistic regression,F1-Score,0.9586942038640907
+Random 80/20,Logistic regression,ROC-AUC,0.9024296405764073
+Random 80/20,Gradient boosting,Accuracy,0.8981814548361311
+Random 80/20,Gradient boosting,Precision,0.8995215311004785
+Random 80/20,Gradient boosting,Recall,0.9963915200721696
+Random 80/20,Gradient boosting,F1-Score,0.9454817826761543
+Random 80/20,Gradient boosting,ROC-AUC,0.8631274778624504
+Random 80/20,Always predict delay,Accuracy,0.8860911270983214
+Random 80/20,Always predict delay,Precision,0.8860911270983214
+Random 80/20,Always predict delay,Recall,1.0
+Random 80/20,Always predict delay,F1-Score,0.9396058486967578
+Random 80/20,Always predict delay,ROC-AUC,0.5
 "Temporal: train Jan-Aug, test Sep-Oct",Logistic regression,Accuracy,0.9096215990826645
 "Temporal: train Jan-Aug, test Sep-Oct",Logistic regression,Precision,0.9306371701808964
 "Temporal: train Jan-Aug, test Sep-Oct",Logistic regression,Recall,0.9682330376408536

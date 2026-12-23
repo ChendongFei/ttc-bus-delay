@@ -1,4 +1,4 @@
-// TTC bus delay dashboard measures (DAX), as used in ttc-bus-delay.pbix.
+// Measures used in ttc-bus-delay.pbix
 // Table name: 'TTC Incidents' (the import of powerbi/data/analysis_data.csv,
 // with "NA" in Route and Direction replaced by "Missing" in Power Query).
 

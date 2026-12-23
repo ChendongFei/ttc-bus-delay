@@ -1,10 +1,8 @@
--- TTC bus delay: core metrics in SQL.
--- Table: incidents (the cleaned analysis dataset; see data/README.md).
--- Columns: Date, Route, Time, Day, Incident, Direction, Vehicle, delay
--- These queries reproduce the headline numbers reported from the R and
--- Python pipelines. Dialect: standard SQL, verified against SQLite.
+-- Summary queries on the incidents table built by clean.sql (SQLite).
+-- python/analysis.py runs them in order and saves each result to
+-- python/outputs/sql/.
 
--- 1. Overview -------------------------------------------------------------
+-- 1. Overview
 SELECT
     COUNT(*)                                   AS incidents,
     SUM(delay)                                 AS incidents_with_delay,
@@ -13,18 +11,16 @@ SELECT
     MAX(Date)                                  AS last_date
 FROM incidents;
 
--- 2. Delay share by hour of day -------------------------------------------
--- Delay share climbs steeply after 05:00 and peaks in the 06:00 to 09:00
--- morning rush window.
+-- 2. Delay share by hour of day
 SELECT
-    CAST(substr(Time, 1, 2) AS INTEGER)        AS hour_of_day,
+    hour                                       AS hour_of_day,
     COUNT(*)                                   AS incidents,
     ROUND(AVG(delay * 1.0), 4)                 AS delay_share
 FROM incidents
-GROUP BY hour_of_day
-ORDER BY hour_of_day;
+GROUP BY hour
+ORDER BY hour;
 
--- 3. Incidents by type ------------------------------------------------------
+-- 3. Incidents by type
 SELECT
     Incident,
     COUNT(*)                                   AS incidents,
@@ -34,7 +30,7 @@ FROM incidents
 GROUP BY Incident
 ORDER BY incidents DESC;
 
--- 4. Delay share by day of week ---------------------------------------------
+-- 4. Delay share by day of week
 SELECT
     Day,
     COUNT(*)                                   AS incidents,
@@ -46,18 +42,18 @@ ORDER BY CASE Day
     WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5 WHEN 'Saturday' THEN 6
     WHEN 'Sunday' THEN 7 END;
 
--- 5. Highest-delay routes (at least 200 logged incidents) ---------------------
+-- 5. Routes with the highest delay share (at least 200 incidents)
 SELECT
     Route,
     COUNT(*)                                   AS incidents,
     ROUND(AVG(delay * 1.0), 4)                 AS delay_share
 FROM incidents
+WHERE route_incidents >= 200
 GROUP BY Route
-HAVING COUNT(*) >= 200
 ORDER BY delay_share DESC
 LIMIT 15;
 
--- 6. Delay share by direction -------------------------------------------------
+-- 6. Delay share by direction
 SELECT
     Direction,
     COUNT(*)                                   AS incidents,
@@ -66,29 +62,53 @@ FROM incidents
 GROUP BY Direction
 ORDER BY incidents DESC;
 
--- 7. Where the delay minutes sit ------------------------------------------------
--- The cleaned table models delay as yes or no, so delay length needs the raw
--- records. Table: incidents_raw (the portal columns, including "Min Delay").
--- Weekday incidents in the 7, 8 and 9 o'clock hours account for 15.6% of all
--- delay minutes in 2024 (165,606 of 1,064,488 minutes).
+-- 7. Share of delay minutes in the weekday morning peak (07:00 to 09:59)
 SELECT
-    SUM("Min Delay")                           AS total_delay_minutes,
-    SUM(CASE WHEN Day IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
-              AND CAST(substr(Time, 1, 2) AS INTEGER) IN (7, 8, 9)
-             THEN "Min Delay" ELSE 0 END)      AS window_delay_minutes,
-    ROUND(SUM(CASE WHEN Day IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
-              AND CAST(substr(Time, 1, 2) AS INTEGER) IN (7, 8, 9)
-             THEN "Min Delay" ELSE 0 END) * 1.0 / SUM("Min Delay"), 4)
-                                               AS window_share_of_total
-FROM incidents_raw;
+    CAST(SUM(min_delay) AS INTEGER)                    AS total_delay_minutes,
+    CAST(SUM(min_delay * weekday_am_peak) AS INTEGER)  AS window_delay_minutes,
+    ROUND(SUM(min_delay * weekday_am_peak) / SUM(min_delay), 4)
+                                                       AS window_share_of_total
+FROM incidents;
 
--- Top routes inside that weekday morning window, by delay minutes.
+-- 8. Top routes in the morning peak, by delay minutes
 SELECT
     Route,
-    SUM("Min Delay")                           AS delay_minutes
-FROM incidents_raw
-WHERE Day IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
-  AND CAST(substr(Time, 1, 2) AS INTEGER) IN (7, 8, 9)
+    CAST(SUM(min_delay) AS INTEGER)            AS delay_minutes
+FROM incidents
+WHERE weekday_am_peak = 1
 GROUP BY Route
 ORDER BY delay_minutes DESC
 LIMIT 10;
+
+-- 9. What kind of incident the morning-peak minutes come from
+SELECT
+    Incident,
+    COUNT(*)                                   AS incidents,
+    CAST(SUM(min_delay) AS INTEGER)            AS delay_minutes,
+    ROUND(SUM(min_delay) / SUM(SUM(min_delay)) OVER (), 4) AS share_of_minutes
+FROM incidents
+WHERE weekday_am_peak = 1
+GROUP BY Incident
+ORDER BY delay_minutes DESC;
+
+-- 10. Why routes 935, 35 and 41 lead: incidents of 300+ minutes logged
+--     between 28 February and 15 April 2024
+WITH peak AS (
+    SELECT
+        Route,
+        min_delay,
+        CASE WHEN min_delay >= 300
+              AND Date BETWEEN '2024-02-28' AND '2024-04-15'
+             THEN 1 ELSE 0 END                 AS long_spring
+    FROM incidents
+    WHERE weekday_am_peak = 1 AND Route IN ('935', '35', '41')
+)
+SELECT
+    Route,
+    CAST(SUM(min_delay) AS INTEGER)               AS delay_minutes,
+    SUM(long_spring)                              AS long_spring_incidents,
+    CAST(SUM(min_delay * long_spring) AS INTEGER) AS long_spring_minutes,
+    ROUND(SUM(min_delay * long_spring) / SUM(min_delay), 4) AS long_spring_share
+FROM peak
+GROUP BY Route
+ORDER BY delay_minutes DESC;

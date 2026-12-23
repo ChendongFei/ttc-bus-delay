@@ -1,0 +1,13 @@
+Incident,incidents,delay_minutes,share_of_minutes
+Diversion,484,102637,0.6198
+Mechanical,2071,25360,0.1531
+Operations - Operator,753,10405,0.0628
+General Delay,262,8702,0.0525
+Collision - TTC,538,5909,0.0357
+Security,261,2734,0.0165
+Utilized Off Route,168,2264,0.0137
+Cleaning - Unsanitary,141,2027,0.0122
+Emergency Services,179,1950,0.0118
+Vision,129,1566,0.0095
+Investigation,92,1159,0.007
+Road Blocked - NON-TTC Collision,28,893,0.0054
